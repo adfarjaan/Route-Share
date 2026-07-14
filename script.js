@@ -72,7 +72,7 @@ function formatDate(dateStr) {
 function setupFirebaseListeners() {
     if (!db) return;
 
-    db.collection('trips').orderBy('createdAt', 'desc').onSnapshot((snapshot) => {
+    db.collection('trips').onesnapshot((snapshot) => {
         trips = [];
         snapshot.forEach((doc) => {
             trips.push({ id: doc.id, ...doc.data() });
@@ -598,3 +598,6 @@ function attachEvents() {
 
 // ==================== INIT ====================
 setupFirebaseListeners();
+console.log("script loaded");
+console.log(firebase)
+console.log(db)
