@@ -1,12 +1,13 @@
 // ==================== FIREBASE CONFIG ====================
-// ⚠️ REPLACE THIS ENTIRE BLOCK WITH YOUR FIREBASE CONFIG
+//  REPLACE THIS ENTIRE BLOCK WITH YOUR FIREBASE CONFIG
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBWfV7dSg7a2NmpUvxxr3Tddq5IobXHeC4",
+  authDomain: "raahshare-d2a70.firebaseapp.com",
+  projectId: "raahshare-d2a70",
+  storageBucket: "raahshare-d2a70.firebasestorage.app",
+  messagingSenderId: "216325622078",
+  appId: "1:216325622078:web:fe82c1d8712a1b9944c46f",
+  measurementId: "G-KJMYPCMEXT"
 };
 
 // ==================== INITIALIZE FIREBASE ====================
@@ -18,7 +19,7 @@ try {
     console.error("Firebase init error:", error);
     document.getElementById('app').innerHTML = `
         <div style="text-align: center; padding: 40px;">
-            <h2 style="color: #dc2626;">⚠️ Firebase Config Error</h2>
+            <h2 style="color: #dc2626;"> Firebase Config Error</h2>
             <p style="margin: 16px;">Please replace the firebaseConfig with your actual keys in script.js</p>
         </div>`;
 }
