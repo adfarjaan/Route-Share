@@ -235,7 +235,7 @@ function renderDriverPage() {
                                     <div style="font-size: 13px; color: #6b7280;">${load.weight || 'N/A'} | ${load.itemType || 'N/A'} | ₹${load.budget || 0}</div>
                                     <div style="font-size: 12px; color: #6b7280;">By: ${load.customerName || 'Anonymous'}</div>
                                 </div>
-                                <span class="distance-badge">📍 ${dist} km</span>
+                                <span class="distance-badge"> ${dist} km</span>
                             </div>`;
                     }).join('')}
                 </div>
@@ -335,7 +335,7 @@ function renderCustomerPage() {
                         <input type="number" class="input-field" id="loadBudget" placeholder="Budget ₹">
                     </div>
                     <input type="text" class="input-field" id="loadItem" placeholder="Item Type (e.g., Apple Boxes)">
-                    <button type="submit" class="btn-primary">📦 Post Load Request</button>
+                    <button type="submit" class="btn-primary"> Post Load Request</button>
                 </form>
             </div>
 
@@ -378,7 +378,7 @@ function renderCustomerPage() {
                         return `
                             <div style="background: white; padding: 10px; border-radius: 10px; margin-bottom: 8px;">
                                 <strong>${trip.from} → ${trip.to}</strong>
-                                <span class="distance-badge" style="float: right;">📍 ${dist} km</span>
+                                <span class="distance-badge" style="float: right;"> ${dist} km</span>
                                 <div style="font-size: 12px; color: #6b7280;">${trip.vehicle || 'N/A'} | ${trip.capacityAvailable || 'N/A'} | ₹${trip.price || 0}</div>
                                 ${trip.note ? `<span style="background: #fff7ed; color: #c2410c; padding: 2px 6px; border-radius: 6px; font-size: 10px;">${trip.note}</span>` : ''}
                             </div>`;
