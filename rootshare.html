@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RootShare - Kashmir Local Logistics Network</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f9fafb; margin: 0; padding: 0; }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 20px; border: 1px solid #f0f0f0; margin-bottom: 16px; }
+        .btn-primary { background: #059669; color: white; font-weight: 600; padding: 12px 24px; border-radius: 12px; border: none; cursor: pointer; transition: all 0.2s; width: 100%; text-align: center; }
+        .btn-primary:hover { background: #047857; }
+        .btn-secondary { background: white; border: 2px solid #059669; color: #059669; font-weight: 600; padding: 12px 24px; border-radius: 12px; cursor: pointer; }
+        .input-field { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 12px; outline: none; font-size: 14px; }
+        .input-field:focus { border-color: #059669; }
+        .nearby-badge { background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .distance-badge { background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
+        .pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(5,150,105,0.4); } 70% { box-shadow: 0 0 0 15px rgba(5,150,105,0); } 100% { box-shadow: 0 0 0 0 rgba(5,150,105,0); } }
+        nav a { text-decoration: none; color: #374151; font-weight: 500; cursor: pointer; }
+        nav a.active { color: #059669; font-weight: bold; }
+        select.input-field { background: white; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        // ==================== DATA ====================
+        const locationCoordinates = {
+            'Srinagar': { lat: 34.0837, lng: 74.7973 },
+            'Sopore': { lat: 34.2859, lng: 74.4723 },
+            'Baramulla': { lat: 34.2090, lng: 74.3429 },
+            'Pattan': { lat: 34.1606, lng: 74.5566 },
+            'Handwara': { lat: 34.3999, lng: 74.2826 },
+            'Bandipora': { lat: 34.4173, lng: 74.6430 },
+            'Ganderbal': { lat: 34.2160, lng: 74.7745 }
+        };
+
+        const locations = ['Srinagar', 'Sopore', 'Baramulla', 'Pattan', 'Handwara', 'Bandipora', 'Ganderbal'];
+
+        const sampleDrivers = [
+            { id: 'd1', name: 'Mohammad Iqbal', phone: '9906XXXXXX', vehicle: 'Tata 407', capacity: '1.5 ton', verified: true, rating: 4.8, tripsCompleted: 23, homeLocation: 'Srinagar' },
+            { id: 'd2', name: 'Abdul Rashid', phone: '9419XXXXXX', vehicle: 'Ashok Leyland Dost', capacity: '1.2 ton', verified: true, rating: 4.5, tripsCompleted: 15, homeLocation: 'Sopore' },
+            { id: 'd3', name: 'Zahoor Ahmad', phone: '9797XXXXXX', vehicle: 'Mahindra Bolero Pickup', capacity: '1 ton', verified: false, rating: 4.2, tripsCompleted: 8, homeLocation: 'Baramulla' }
+        ];
+
+        let trips = [
+            { id: 't1', driverId: 'd1', from: 'Srinagar', to: 'Sopore', date: '2026-07-15', time: '08:00 AM', price: 2500, capacityAvailable: '1 ton', vehicle: 'Tata 407', status: 'open', note: '' },
+            { id: 't2', driverId: 'd2', from: 'Sopore', to: 'Srinagar', date: '2026-07-15', time: '02:00 PM', price: 1200, capacityAvailable: '0.8 ton', vehicle: 'Ashok Leyland Dost', status: 'open', note: 'Return trip - 60% discount!' },
+            { id: 't3', driverId: 'd3', from: 'Srinagar', to: 'Baramulla', date: '2026-07-16', time: '10:00 AM', price: 3000, capacityAvailable: '0.5 ton', vehicle: 'Mahindra Bolero Pickup', status: 'open', note: '' }
+        ];
+
+        let loads = [
+            { id: 'l1', customerName: 'Farooq Ahmad', from: 'Srinagar', to: 'Sopore', date: '2026-07-15', weight: '500 kg', itemType: 'Construction Material', budget: 2000, status: 'open' },
+            { id: 'l2', customerName: 'Imran Khan', from: 'Sopore', to: 'Srinagar', date: '2026-07-15', weight: '300 kg', itemType: 'Apple Boxes', budget: 1500, status: 'open' }
+        ];
+
+        const localGoodsData = [
+            { id: 'g1', seller: 'Haseena Begum', location: 'Sopore', item: 'Fresh Walnuts (GI Tagged)', quantity: '25 kg', price: '₹450/kg', route: 'Sopore → Srinagar' },
+            { id: 'g2', seller: 'Ghulam Nabi', location: 'Baramulla', item: 'Organic Tomatoes', quantity: '50 kg', price: '₹40/kg', route: 'Baramulla → Srinagar' },
+            { id: 'g3', seller: 'Fatima Jan', location: 'Sopore', item: 'Dried Apples (Hokh Syun)', quantity: '10 kg', price: '₹600/kg', route: 'Sopore → Srinagar' }
+        ];
+
+        // ==================== STATE ====================
+        let currentPage = 'home';
+        let userLocation = 'Srinagar';
+
+        // ==================== HELPERS ====================
+        function getDistance(loc1, loc2) {
+            const c1 = locationCoordinates[loc1];
+            const c2 = locationCoordinates[loc2];
+            if (!c1 || !c2) return null;
+            const R = 6371;
+            const dLat = (c2.lat - c1.lat) * Math.PI / 180;
+            const dLng = (c2.lng - c1.lng) * Math.PI / 180;
+            const a = Math.sin(dLat/2) ** 2 + Math.cos(c1.lat * Math.PI/180) * Math.cos(c2.lat * Math.PI/180) * Math.sin(dLng/2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+        }
+
+        function findDriver(driverId) {
+            return sampleDrivers.find(d => d.id === driverId);
+        }
+
+        // ==================== RENDER ENGINE ====================
+        function navigateTo(page) {
+            currentPage = page;
+            render();
+        }
+
+        function render() {
+            const app = document.getElementById('app');
+            let html = renderNavbar();
+            
+            if (currentPage === 'home') html += renderHome();
+            else if (currentPage === 'driver') html += renderDriverPage();
+            else if (currentPage === 'customer') html += renderCustomerPage();
+            else if (currentPage === 'goods') html += renderLocalGoods();
+            
+            app.innerHTML = html;
+            attachEvents();
+        }
+
+        function renderNavbar() {
+            return `
+                <nav style="background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 50;">
+                    <div style="display: flex; align-items: center; gap: 8px; cursor: pointer;" onclick="navigateTo('home')">
+                        <span style="font-size: 28px;">🚛</span>
+                        <span style="font-size: 20px; font-weight: bold;">RaahShare</span>
+                        <span style="background: #ecfdf5; color: #059669; padding: 2px 10px; border-radius: 20px; font-size: 12px;">Kashmir</span>
+                    </div>
+                    <div style="display: flex; gap: 20px; align-items: center;">
+                        <a class="${currentPage==='home'?'active':''}" onclick="navigateTo('home')">Home</a>
+                        <a class="${currentPage==='driver'?'active':''}" onclick="navigateTo('driver')">For Drivers</a>
+                        <a class="${currentPage==='customer'?'active':''}" onclick="navigateTo('customer')">For Customers</a>
+                        <a class="${currentPage==='goods'?'active':''}" onclick="navigateTo('goods')">🥜 Local Goods</a>
+                    </div>
+                </nav>
+            `;
+        }
+
+        // ==================== HOME PAGE ====================
+        function renderHome() {
+            const openTrips = trips.filter(t => t.status === 'open').length;
+            const openLoads = loads.filter(l => l.status === 'open').length;
+            
+            return `
+                <div style="max-width: 1100px; margin: 0 auto; padding: 40px 20px;">
+                    <div style="text-align: center; margin-bottom: 60px;">
+                        <div style="display: inline-block; background: #ecfdf5; color: #059669; padding: 8px 20px; border-radius: 20px; font-size: 14px; margin-bottom: 20px;">
+                            📍 Kashmir Valley - Location-Based Logistics
+                        </div>
+                        <h1 style="font-size: 40px; font-weight: bold; margin-bottom: 16px;">
+                            Find Trucks <span style="color: #059669;">Near You</span>
+                        </h1>
+                        <p style="font-size: 18px; color: #6b7280; max-width: 600px; margin: 0 auto 30px;">
+                            Like finding nearby shops - but for trucks and loads. Connect with drivers in your area.
+                        </p>
+                        
+                        <div style="display: inline-flex; align-items: center; gap: 12px; background: white; padding: 12px 24px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 24px;">
+                            <span style="font-size: 20px;">📍</span>
+                            <select id="userLocationSelect" style="border: none; font-size: 16px; font-weight: 600; outline: none; cursor: pointer; background: white;">
+                                ${locations.map(loc => `<option value="${loc}" ${loc === userLocation ? 'selected' : ''}>${loc}</option>`).join('')}
+                            </select>
+                            <span style="color: #6b7280; font-size: 14px;">(Your Location)</span>
+                        </div>
+                        
+                        <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+                            <button class="btn-primary pulse" style="width: auto; display: inline-flex; align-items: center; gap: 8px;" onclick="navigateTo('customer')">📦 Find Nearby Trucks</button>
+                            <button class="btn-secondary" style="width: auto;" onclick="navigateTo('driver')">🚛 I Have a Truck</button>
+                        </div>
+                    </div>
+
+                    <div style="max-width: 700px; margin: 0 auto 40px;">
+                        <h3 style="font-weight: bold; font-size: 20px; margin-bottom: 16px;">🟢 Live Nearby Activity</h3>
+                        <div class="card">
+                            ${openTrips > 0 ? `
+                                <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: #f0fdf4; border-radius: 12px; margin-bottom: 8px;">
+                                    <span style="font-size: 24px;">🚛</span>
+                                    <div><strong>${openTrips} truck${openTrips>1?'s':''} available</strong><br><span style="font-size: 14px; color: #6b7280;">Ready to carry loads in your area</span></div>
+                                </div>` : ''}
+                            ${openLoads > 0 ? `
+                                <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: #eff6ff; border-radius: 12px;">
+                                    <span style="font-size: 24px;">📦</span>
+                                    <div><strong>${openLoads} load${openLoads>1?'s':''} waiting</strong><br><span style="font-size: 14px; color: #6b7280;">Customers looking for transport near you</span></div>
+                                </div>` : ''}
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px;">
+                        <div class="card" style="text-align: center;">
+                            <div style="font-size: 40px; margin-bottom: 12px;">📍</div>
+                            <h3 style="font-weight: bold; font-size: 18px; margin-bottom: 8px;">Location-Based</h3>
+                            <p style="color: #6b7280; font-size: 14px;">See trucks and loads near you, just like finding nearby shops.</p>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div style="font-size: 40px; margin-bottom: 12px;">🔗</div>
+                            <h3 style="font-weight: bold; font-size: 18px; margin-bottom: 8px;">Smart Matching</h3>
+                            <p style="color: #6b7280; font-size: 14px;">Matches return trips with loads in the same area. No empty trucks!</p>
+                        </div>
+                        <div class="card" style="text-align: center;">
+                            <div style="font-size: 40px; margin-bottom: 12px;">💰</div>
+                            <h3 style="font-weight: bold; font-size: 18px; margin-bottom: 8px;">Split Costs</h3>
+                            <p style="color: #6b7280; font-size: 14px;">Share trip costs. Save up to 60% compared to hiring separate trucks.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== DRIVER PAGE ====================
+        function renderDriverPage() {
+            const driverTrips = trips;
+            const totalEarnings = driverTrips.reduce((sum, t) => sum + t.price, 0);
+            
+            // Nearby loads for drivers
+            const nearbyLoads = loads.filter(l => {
+                const dist = getDistance(userLocation, l.from);
+                return dist !== null && dist <= 50;
+            });
+
+            return `
+                <div style="max-width: 1100px; margin: 0 auto; padding: 40px 20px;">
+                    <h1 style="font-size: 36px; font-weight: bold; margin-bottom: 8px;">🚛 Driver Dashboard</h1>
+                    <p style="color: #6b7280; margin-bottom: 30px;">Find loads near you waiting to be picked up</p>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 350px; gap: 30px;">
+                        <div>
+                            ${nearbyLoads.length > 0 ? `
+                                <div class="card" style="background: #eff6ff; border: 2px solid #93c5fd;">
+                                    <h3 style="font-weight: bold; font-size: 18px; margin-bottom: 12px;">🔔 Loads Near ${userLocation}</h3>
+                                    ${nearbyLoads.map(load => {
+                                        const dist = getDistance(userLocation, load.from);
+                                        return `
+                                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: white; border-radius: 12px; margin-bottom: 8px;">
+                                                <div>
+                                                    <strong>${load.from} → ${load.to}</strong>
+                                                    <div style="font-size: 13px; color: #6b7280;">${load.weight} | ${load.itemType} | ₹${load.budget}</div>
+                                                </div>
+                                                <div style="text-align: right;">
+                                                    <span class="distance-badge">📍 ${dist} km</span>
+                                                </div>
+                                            </div>`;
+                                    }).join('')}
+                                </div>` : ''}
+
+                            <div class="card">
+                                <h3 style="font-weight: bold; font-size: 20px; margin-bottom: 20px;">Post Your Trip</h3>
+                                <form id="postTripForm" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                        <select class="input-field" id="tripFrom" required>
+                                            <option value="">From</option>
+                                            ${locations.map(loc => `<option value="${loc}" ${loc===userLocation?'selected':''}>${loc}</option>`).join('')}
+                                        </select>
+                                        <select class="input-field" id="tripTo" required>
+                                            <option value="">To</option>
+                                            ${locations.map(loc => `<option value="${loc}">${loc}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                        <input type="date" class="input-field" id="tripDate" required>
+                                        <input type="time" class="input-field" id="tripTime" required>
+                                    </div>
+                                    <input type="text" class="input-field" id="tripVehicle" placeholder="Vehicle (e.g., Tata 407)" value="Tata 407">
+                                    <input type="text" class="input-field" id="tripCapacity" placeholder="Available Capacity (e.g., 1 ton)">
+                                    <input type="number" class="input-field" id="tripPrice" placeholder="Price in ₹" required>
+                                    <input type="text" class="input-field" id="tripNote" placeholder="Note (e.g., Return trip - 60% off!)">
+                                    <button type="submit" class="btn-primary">Post Trip</button>
+                                </form>
+                            </div>
+
+                            <h3 style="font-weight: bold; font-size: 20px; margin-bottom: 16px;">Your Posted Trips</h3>
+                            ${driverTrips.map(trip => {
+                                const driver = findDriver(trip.driverId);
+                                const dist = getDistance(userLocation, trip.from);
+                                return `
+                                    <div class="card" style="border-left: 4px solid #059669;">
+                                        <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                                            <div>
+                                                <strong>${trip.from} → ${trip.to}</strong>
+                                                ${dist ? `<span class="distance-badge" style="margin-left: 8px;">📍 ${dist} km</span>` : ''}
+                                                ${trip.note ? `<span style="background: #fff7ed; color: #c2410c; padding: 2px 8px; border-radius: 12px; font-size: 12px; margin-left: 8px;">${trip.note}</span>` : ''}
+                                            </div>
+                                            <span style="background: #dcfce7; color: #166534; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">${trip.status.toUpperCase()}</span>
+                                        </div>
+                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px; color: #6b7280;">
+                                            <div>📅 ${trip.date} 🕐 ${trip.time}</div>
+                                            <div>📦 ${trip.capacityAvailable} | 💰 ₹${trip.price}</div>
+                                        </div>
+                                        ${driver ? `<div style="border-top: 1px solid #e5e7eb; padding-top: 12px; font-size: 13px; color: #6b7280;">Driver: <strong>${driver.name}</strong> | ${driver.vehicle} | ⭐${driver.rating}</div>` : ''}
+                                    </div>`;
+                            }).join('')}
+                        </div>
+
+                        <div>
+                            <div class="card" style="background: #ecfdf5; border: 2px solid #a7f3d0;">
+                                <h3 style="font-weight: bold; margin-bottom: 12px;">💰 Earnings</h3>
+                                <p style="font-size: 32px; font-weight: bold; color: #059669;">₹${totalEarnings}</p>
+                                <p style="color: #6b7280;">From ${driverTrips.length} trips</p>
+                            </div>
+                            <div class="card" style="margin-top: 20px; background: #fefce8; border: 2px solid #fde68a;">
+                                <h3 style="font-weight: bold; margin-bottom: 8px;">💡 Tip</h3>
+                                <p style="font-size: 14px; color: #6b7280;">Post your return trips! Earn extra income instead of driving empty.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== CUSTOMER PAGE ====================
+        function renderCustomerPage() {
+            const nearbyTrips = trips.filter(t => {
+                if (t.status !== 'open') return false;
+                const dist = getDistance(userLocation, t.from);
+                return dist !== null && dist <= 50;
+            });
+
+            return `
+                <div style="max-width: 1100px; margin: 0 auto; padding: 40px 20px;">
+                    <h1 style="font-size: 36px; font-weight: bold; margin-bottom: 8px;">📦 Customer Dashboard</h1>
+                    <p style="color: #6b7280; margin-bottom: 30px;">Find trucks near you to transport your goods</p>
+                    
+                    <div id="bookingConfirmation"></div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 350px; gap: 30px;">
+                        <div>
+                            <div class="card">
+                                <h3 style="font-weight: bold; font-size: 20px; margin-bottom: 20px;">Need Something Transported?</h3>
+                                <form id="postLoadForm" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <input type="text" class="input-field" id="customerName" placeholder="Your Name" required>
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                        <select class="input-field" id="loadFrom" required>
+                                            <option value="">Pickup From</option>
+                                            ${locations.map(loc => `<option value="${loc}" ${loc===userLocation?'selected':''}>${loc}</option>`).join('')}
+                                        </select>
+                                        <select class="input-field" id="loadTo" required>
+                                            <option value="">Deliver To</option>
+                                            ${locations.map(loc => `<option value="${loc}">${loc}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                                        <input type="date" class="input-field" id="loadDate" required>
+                                        <input type="text" class="input-field" id="loadWeight" placeholder="Weight (kg)">
+                                        <input type="number" class="input-field" id="loadBudget" placeholder="Budget ₹">
+                                    </div>
+                                    <input type="text" class="input-field" id="loadItem" placeholder="Item Type (e.g., Apple Boxes)">
+                                    <button type="submit" class="btn-primary">Post Load Request</button>
+                                </form>
+                            </div>
+
+                            <h3 style="font-weight: bold; font-size: 20px; margin: 24px 0 16px;">Your Load Requests</h3>
+                            ${loads.map(load => {
+                                const matched = trips.filter(trip => trip.to === load.from && trip.from === load.to && trip.date === load.date && trip.status === 'open');
+                                return `
+                                    <div class="card" style="cursor: pointer;" id="load-${load.id}">
+                                        <div onclick="toggleMatch('${load.id}')">
+                                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                <div>
+                                                    <strong>${load.from} → ${load.to}</strong>
+                                                    <div style="font-size: 14px; color: #6b7280;">${load.date} | ${load.weight} | ${load.itemType}</div>
+                                                </div>
+                                                <span style="font-weight: bold; color: #059669;">₹${load.budget}</span>
+                                            </div>
+                                            ${matched.length > 0 ? `<div style="margin-top: 8px; color: #059669; font-size: 14px;">✅ ${matched.length} matching trip${matched.length>1?'s':''} available - Click to view</div>` : ''}
+                                        </div>
+                                        <div id="matching-${load.id}" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb;"></div>
+                                    </div>`;
+                            }).join('')}
+                        </div>
+
+                        <div>
+                            <div class="card" style="background: #f0fdf4; border: 2px solid #86efac;">
+                                <h3 style="font-weight: bold; margin-bottom: 12px;">🚛 Trucks Near ${userLocation}</h3>
+                                ${nearbyTrips.length > 0 ? nearbyTrips.map(trip => {
+                                    const dist = getDistance(userLocation, trip.from);
+                                    const driver = findDriver(trip.driverId);
+                                    return `
+                                        <div style="background: white; padding: 12px; border-radius: 12px; margin-bottom: 8px;">
+                                            <strong>${trip.from} → ${trip.to}</strong>
+                                            <span class="distance-badge" style="float: right;">📍 ${dist} km</span>
+                                            <div style="font-size: 13px; color: #6b7280;">${trip.vehicle} | ${trip.capacityAvailable} | ₹${trip.price}</div>
+                                            ${trip.note ? `<span style="background: #fff7ed; color: #c2410c; padding: 2px 6px; border-radius: 8px; font-size: 11px;">${trip.note}</span>` : ''}
+                                        </div>`;
+                                }).join('') : '<p style="color: #6b7280; text-align: center;">No nearby trucks found</p>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== LOCAL GOODS PAGE ====================
+        function renderLocalGoods() {
+            return `
+                <div style="max-width: 1100px; margin: 0 auto; padding: 40px 20px;">
+                    <div style="text-align: center; margin-bottom: 40px;">
+                        <h1 style="font-size: 36px; font-weight: bold;">🥜 Local Goods Along Routes</h1>
+                        <p style="color: #6b7280; margin-top: 8px;">Fresh produce from local growers - available for pickup along your route</p>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
+                        ${localGoodsData.map(good => {
+                            const dist = getDistance(userLocation, good.location);
+                            return `
+                                <div class="card" style="border-top: 4px solid #f59e0b;">
+                                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
+                                        <h3 style="font-weight: bold; font-size: 18px;">${good.item}</h3>
+                                        ${dist ? `<span class="nearby-badge">📍 ${dist} km from you</span>` : ''}
+                                    </div>
+                                    <div style="color: #6b7280; font-size: 14px; margin-bottom: 12px;">
+                                        <div>👤 Seller: <strong>${good.seller}</strong></div>
+                                        <div>📍 Location: <strong>${good.location}</strong></div>
+                                        <div>📦 Quantity: ${good.quantity}</div>
+                                        <div>💰 Price: <strong style="color: #059669;">${good.price}</strong></div>
+                                        <div>🛣️ Route: ${good.route}</div>
+                                    </div>
+                                    <button class="btn-primary" style="font-size: 14px;">Contact Seller</button>
+                                </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== MATCHING LOGIC ====================
+        function toggleMatch(loadId) {
+            const div = document.getElementById('matching-' + loadId);
+            if (div.style.display === 'none' || div.style.display === '') {
+                const load = loads.find(l => l.id === loadId);
+                const matched = trips.filter(trip => 
+                    trip.to === load.from && trip.from === load.to && 
+                    trip.date === load.date && trip.status === 'open'
+                );
+                
+                if (matched.length === 0) {
+                    div.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 20px;">🔍 No matching trips yet. Check back soon!</p>';
+                } else {
+                    div.innerHTML = matched.map(trip => {
+                        const driver = findDriver(trip.driverId);
+                        const savingsPercent = Math.round(((load.budget * 2 - trip.price) / (load.budget * 2)) * 100);
+                        return `
+                            <div class="card" style="background: #f0fdf4; border: 2px solid #bbf7d0; margin-bottom: 12px;">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <div>
+                                        <strong>${trip.from} → ${trip.to}</strong>
+                                        <div style="font-size: 13px; color: #6b7280;">${trip.date} | ${trip.time} | ${trip.vehicle}</div>
+                                        <div style="font-size: 13px; color: #6b7280;">Capacity: ${trip.capacityAvailable} | Price: ₹${trip.price}</div>
+                                        ${trip.note ? `<span style="background: #fff7ed; color: #c2410c; padding: 2px 6px; border-radius: 8px; font-size: 11px;">${trip.note}</span>` : ''}
+                                        ${driver ? `<div style="font-size: 12px; margin-top: 4px;">Driver: ${driver.name} ⭐${driver.rating}</div>` : ''}
+                                    </div>
+                                    <div style="text-align: right;">
+                                        <div style="background: #059669; color: white; padding: 4px 8px; border-radius: 8px; font-size: 12px; margin-bottom: 8px;">Save ${savingsPercent}%</div>
+                                        <button class="btn-primary" style="padding: 8px 16px; font-size: 12px; width: auto;" onclick="bookTrip('${trip.id}', '${loadId}')">Book Now</button>
+                                    </div>
+                                </div>
+                            </div>`;
+                    }).join('');
+                }
+                div.style.display = 'block';
+            } else {
+                div.style.display = 'none';
+            }
+        }
+
+        function bookTrip(tripId, loadId) {
+            const trip = trips.find(t => t.id === tripId);
+            if (trip) {
+                trip.status = 'booked';
+                const savingsPercent = Math.round(((5000 - trip.price) / 5000) * 100);
+                document.getElementById('bookingConfirmation').innerHTML = `
+                    <div class="card" style="background: #f0fdf4; border: 2px solid #059669;">
+                        <h3 style="color: #059669; font-weight: bold; font-size: 20px;">✅ Booking Confirmed!</h3>
+                        <p style="margin: 12px 0;"><strong>${trip.from} → ${trip.to}</strong> | ₹${trip.price}</p>
+                        <div style="background: white; border-radius: 12px; padding: 16px; margin-top: 12px;">
+                            <div style="display: flex; justify-content: space-between;"><span>Without RaahShare:</span><strong>₹5000</strong></div>
+                            <div style="display: flex; justify-content: space-between;"><span>With RaahShare:</span><strong style="color: #059669;">₹${trip.price}</strong></div>
+                            <div style="display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e5e7eb;">
+                                <span>You Save:</span><strong style="color: #059669;">₹${5000 - trip.price} (${savingsPercent}%)</strong>
+                            </div>
+                        </div>
+                        <button class="btn-primary" style="margin-top: 16px;" onclick="navigateTo('customer')">OK</button>
+                    </div>`;
+                render();
+            }
+        }
+
+        // ==================== EVENT HANDLERS ====================
+        function attachEvents() {
+            // Location change
+            const locSelect = document.getElementById('userLocationSelect');
+            if (locSelect) {
+                locSelect.addEventListener('change', function() {
+                    userLocation = this.value;
+                    render();
+                });
+            }
+
+            // Post Trip Form
+            const tripForm = document.getElementById('postTripForm');
+            if (tripForm) {
+                tripForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const newTrip = {
+                        id: 't' + Date.now(),
+                        driverId: 'd1',
+                        from: document.getElementById('tripFrom').value,
+                        to: document.getElementById('tripTo').value,
+                        date: document.getElementById('tripDate').value,
+                        time: document.getElementById('tripTime').value,
+                        vehicle: document.getElementById('tripVehicle').value,
+                        capacityAvailable: document.getElementById('tripCapacity').value,
+                        price: parseInt(document.getElementById('tripPrice').value) || 0,
+                        note: document.getElementById('tripNote').value,
+                        status: 'open'
+                    };
+                    trips.unshift(newTrip);
+                    render();
+                });
+            }
+
+            // Post Load Form
+            const loadForm = document.getElementById('postLoadForm');
+            if (loadForm) {
+                loadForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const newLoad = {
+                        id: 'l' + Date.now(),
+                        customerName: document.getElementById('customerName').value,
+                        from: document.getElementById('loadFrom').value,
+                        to: document.getElementById('loadTo').value,
+                        date: document.getElementById('loadDate').value,
+                        weight: document.getElementById('loadWeight').value,
+                        itemType: document.getElementById('loadItem').value,
+                        budget: parseInt(document.getElementById('loadBudget').value) || 0,
+                        status: 'open'
+                    };
+                    loads.unshift(newLoad);
+                    render();
+                });
+            }
+        }
+
+        // ==================== INITIAL RENDER ====================
+        render();
+    </script>
+</body>
+</html>
